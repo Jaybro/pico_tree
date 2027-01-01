@@ -1,12 +1,16 @@
 #include "def_darray.hpp"
 
-#include "darray.hpp"
+#include <cstddef>
+//
+#include <pybind11/numpy.h>
+#include <pybind11/pybind11.h>
 
-namespace py = pybind11;
+#include "core.hpp"
+#include "darray.hpp"
 
 namespace pyco_tree {
 
-void def_darray(pybind11::module& m) {
+void def_darray(py::module& m) {
   py::class_<darray>(
       m,
       "DArray",
@@ -57,10 +61,15 @@ dtype.
                       &slice_length)) {
                 throw py::error_already_set();
               }
+
+              if (slice_length == 0) {
+                return py::cast(a.copy(0, 1, 0));
+              }
+
               return py::cast(a.copy(
-                  static_cast<std::size_t>(start),
-                  static_cast<std::size_t>(step),
-                  static_cast<std::size_t>(slice_length)));
+                  static_cast<darray::size_type>(start),
+                  static_cast<darray::difference_type>(step),
+                  static_cast<darray::size_type>(slice_length)));
             } else {
               if (!py::isinstance<py::int_>(s) &&
                   !py::hasattr(s, "__index__")) {

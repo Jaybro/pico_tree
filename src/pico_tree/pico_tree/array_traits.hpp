@@ -1,9 +1,10 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 
-#include "core.hpp"
-#include "point_traits.hpp"
+#include "pico_tree/core.hpp"
+#include "pico_tree/point_traits.hpp"
 
 namespace pico_tree {
 

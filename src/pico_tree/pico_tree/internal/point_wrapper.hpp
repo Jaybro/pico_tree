@@ -23,7 +23,7 @@ class point_wrapper {
 
   inline explicit point_wrapper(point_type const& point) : point_(point) {}
 
-  inline scalar_type const& operator[](std::size_t index) const {
+  inline scalar_type const& operator[](size_type index) const {
     return data()[index];
   }
 

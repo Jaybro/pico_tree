@@ -5,6 +5,7 @@
 //! \file core.hpp
 //! \brief Contains various common utilities.
 
+#include <cstddef>
 #include <type_traits>
 
 namespace pico_tree {

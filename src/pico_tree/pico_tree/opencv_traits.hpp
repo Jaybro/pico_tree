@@ -1,9 +1,14 @@
 #pragma once
 
-#include <cassert>
+#include <type_traits>
+//
 #include <opencv2/core.hpp>
 
-#include "map_traits.hpp"
+#include "pico_tree/core.hpp"
+#include "pico_tree/map.hpp"
+#include "pico_tree/map_traits.hpp"
+#include "pico_tree/point_traits.hpp"
+#include "pico_tree/space_traits.hpp"
 
 //! \file opencv_traits.hpp
 //! \brief Contains traits that provide OpenCV support for PicoTree.

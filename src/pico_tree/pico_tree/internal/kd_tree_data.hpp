@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "pico_tree/core.hpp"
+#include "pico_tree/internal/box.hpp"
 #include "pico_tree/internal/memory.hpp"
 #include "pico_tree/internal/stream_wrapper.hpp"
 
@@ -75,11 +76,13 @@ class kd_tree_data {
  private:
   inline void insert_leaf_range(
       node_type const* const node, std::vector<leaf_range_type>& ranges) const {
-    if (node->is_leaf() && !node->data.leaf.empty()) {
-      using difference_type = typename leaf_range_type::difference_type;
-      ranges.push_back(leaf_range_type(
-          indices.begin() + difference_type(node->data.leaf.begin_idx),
-          indices.begin() + difference_type(node->data.leaf.end_idx)));
+    if (node->is_leaf()) {
+      if (!node->data.leaf.empty()) {
+        using difference_type = typename leaf_range_type::difference_type;
+        ranges.push_back(leaf_range_type(
+            indices.begin() + difference_type(node->data.leaf.begin_idx),
+            indices.begin() + difference_type(node->data.leaf.end_idx)));
+      }
     } else {
       insert_leaf_range(node->left, ranges);
       insert_leaf_range(node->right, ranges);

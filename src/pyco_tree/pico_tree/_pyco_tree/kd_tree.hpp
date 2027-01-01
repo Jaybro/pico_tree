@@ -1,20 +1,29 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <fstream>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+//
 #include <pybind11/numpy.h>
 
-#include <fstream>
+#include <pico_tree/core.hpp>
+#include <pico_tree/internal/stream_wrapper.hpp>
 #include <pico_tree/kd_tree.hpp>
-#include <stdexcept>
-#include <thread>
+#include <pico_tree/metric.hpp>
 
+#include "core.hpp"
 #include "darray.hpp"
 #include "py_array_map.hpp"
 
-namespace py = pybind11;
-
 namespace pyco_tree {
 
-enum class metric_t : int { l1, l2_squared, lpinf };
+enum class metric_t : int { l1, l2_squared, linf };
 
 namespace internal {
 
@@ -282,16 +291,16 @@ class kd_tree_impl final : public kd_tree_base {
   }
 
   inline void const* data() const override {
-    return static_cast<void const*>(tree_.space().data());
+    return static_cast<void const*>(space().data());
   }
 
-  inline py::int_ sdim() const override { return tree_.space().sdim(); }
+  inline py::int_ sdim() const override { return space().sdim(); }
 
-  inline py::int_ npts() const override { return tree_.space().size(); }
+  inline py::int_ npts() const override { return space().size(); }
 
   py::buffer_info request() const override {
-    py::ssize_t const sdim = static_cast<py::ssize_t>(this->sdim());
-    py::ssize_t const npts = static_cast<py::ssize_t>(this->npts());
+    py::ssize_t const sdim = static_cast<py::ssize_t>(space().sdim());
+    py::ssize_t const npts = static_cast<py::ssize_t>(space().size());
     py::ssize_t const inner_stride = sizeof(scalar_type);
     py::ssize_t const outer_stride = inner_stride * sdim;
 
@@ -320,9 +329,9 @@ class kd_tree_impl final : public kd_tree_base {
 
   std::string repr() const override {
     return "KdTree(metric=" + metric_string() +
-           ", dtype=" + string_traits<scalar_type>::type_string() +
-           ", sdim=" + std::to_string(tree_.space().sdim()) +
-           ", npts=" + std::to_string(tree_.space().size()) + ")";
+        ", dtype=" + string_traits<scalar_type>::type_string() +
+        ", sdim=" + std::to_string(space().sdim()) +
+        ", npts=" + std::to_string(space().size()) + ")";
   }
 
   py::dtype dtype_index() const override { return py::dtype::of<index_type>(); }
@@ -336,6 +345,8 @@ class kd_tree_impl final : public kd_tree_base {
   }
 
  private:
+  space_type const& space() const { return tree_.space(); }
+
   template <typename T_>
   void throw_if_not_scalar_dtype(T_ const& data) const {
     if (data.dtype().not_equal(dtype_scalar())) {
@@ -357,7 +368,7 @@ class kd_tree_impl final : public kd_tree_base {
     }
   }
 
-  inline bool row_major() const { return tree_.space().row_major(); }
+  inline bool row_major() const { return space().row_major(); }
 
   void ensure_size(
       space_type const& query, size_type const k, py::array nns) const {
@@ -380,7 +391,7 @@ class kd_tree_impl final : public kd_tree_base {
   kd_tree_type tree_;
 };
 
-template <typename Scalar_, size_t Dim_, typename Arg_>
+template <typename Scalar_, pico_tree::size_t Dim_, typename Arg_>
 std::unique_ptr<kd_tree_base> make_kd_tree_from_metric(
     py::array space, metric_t metric, Arg_&& arg) {
   using space_type = py_array_map<Scalar_, Dim_>;
@@ -393,9 +404,8 @@ std::unique_ptr<kd_tree_base> make_kd_tree_from_metric(
       return std::make_unique<
           kd_tree_impl<space_type, pico_tree::metric_l2_squared>>(
           std::move(space), std::forward<Arg_>(arg));
-    case metric_t::lpinf:
-      return std::make_unique<
-          kd_tree_impl<space_type, pico_tree::metric_lpinf>>(
+    case metric_t::linf:
+      return std::make_unique<kd_tree_impl<space_type, pico_tree::metric_linf>>(
           std::move(space), std::forward<Arg_>(arg));
   }
 
@@ -591,8 +601,8 @@ class pkd_header {
     } else if (
         s == string_traits<pico_tree::metric_l2_squared>::type_string()) {
       return metric_t::l2_squared;
-    } else if (s == string_traits<pico_tree::metric_lpinf>::type_string()) {
-      return metric_t::lpinf;
+    } else if (s == string_traits<pico_tree::metric_linf>::type_string()) {
+      return metric_t::linf;
     }
 
     throw std::runtime_error("unexpected metric string");
@@ -608,7 +618,6 @@ inline kd_tree load_kd_tree(py::array space, std::string const& filename) {
 inline void save_kd_tree(kd_tree const& tree, std::string const& filename) {
   std::fstream stream = pico_tree::internal::open_stream(
       filename, std::ios::out | std::ios::binary);
-  pico_tree::internal::stream_wrapper wrapper(stream);
   pkd_header::write(tree.metric_string(), stream);
   tree.save(stream);
 }

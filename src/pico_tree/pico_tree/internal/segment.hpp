@@ -1,7 +1,7 @@
 #pragma once
 
+#include <algorithm>
 #include <cassert>
-#include <cmath>
 
 #include "pico_tree/distance.hpp"
 
@@ -11,7 +11,8 @@ template <typename Scalar_>
 struct segment_base {
   using scalar_type = Scalar_;
 
-  segment_base(scalar_type min, scalar_type max) : min(min), max(max) {}
+  constexpr segment_base(scalar_type min, scalar_type max)
+      : min(min), max(max) {}
 
   scalar_type min;
   scalar_type max;

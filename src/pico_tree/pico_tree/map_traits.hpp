@@ -4,8 +4,10 @@
 //! \brief Provides an interface for spaces and points when working with raw
 //! pointers.
 
-#include "map.hpp"
-#include "space_traits.hpp"
+#include "pico_tree/core.hpp"
+#include "pico_tree/map.hpp"
+#include "pico_tree/point_traits.hpp"
+#include "pico_tree/space_traits.hpp"
 
 namespace pico_tree {
 

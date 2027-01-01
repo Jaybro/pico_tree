@@ -32,7 +32,7 @@ KdTree:
   * Custom nearest neighbor searches.
 * [Metric spaces](https://en.wikipedia.org/wiki/Metric_space):
   * Support for spaces with identifications. E.g., points on the circle S<sup>1</sup> `[0, 1]`.
-  * Available distance functions: `metric_l1`, `metric_l2_squared`, `metric_lpinf`, `metric_lninf`, `metric_so2`, and `metric_se2_squared`.
+  * Available distance functions: `metric_l1`, `metric_l2_squared`, `metric_linf`, `metric_so2`, and `metric_se2_squared`.
   * Custom metrics.
 * Multiple build options:
   * Tree splitting rules: `median_max_side_t`, `midpoint_max_side_t` and `sliding_midpoint_max_side_t`.
@@ -120,11 +120,11 @@ $ pip install ./pico_tree
 
 # References
 
-* J. L. Bentley, [Multidimensional binary search trees used for associative searching](https://dl.acm.org/doi/pdf/10.1145/361002.361007), Communications of the ACM, vol. 18, no. 9, pp. 509–517, 1975.
-* S. Arya and D. M. Mount, [Algorithms for fast vector quantization](https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=5690df491a0f5efe38e1640f25440006de479008), In IEEE Data Compression Conference, pp. 381–390, March 1993.
-* S. Maneewongvatana and D. M. Mount, [It's okay to be skinny, if your friends are fat](https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=97f9ac624385c6dbcb28031e53cc08e02331c778), 4th Annual CGC Workshop on Computational Geometry, 1999.
-* S. Arya and H. Y. Fu, [Expected-case complexity of approximate nearest neighbor searching](https://www.cse.ust.hk/faculty/arya/pub/exp.pdf), InProceedings of the 11th ACM-SIAM Symposium on Discrete Algorithms, 2000.
-* N. Sample, M. Haines, M. Arnold and T. Purcell, [Optimizing Search Strategies in k-d Trees](http://infolab.stanford.edu/~nsample/pubs/samplehaines.pdf), In: 5th WSES/IEEE World Multiconference on Circuits, Systems, Communications & Computers (CSCC 2001), July 2001.
-* A. Yershova and S. M. LaValle, [Improving Motion-Planning Algorithms by Efficient Nearest-Neighbor Searching](http://msl.cs.uiuc.edu/~lavalle/papers/YerLav06.pdf), In IEEE Transactions on Robotics, vol. 23, no. 1, pp. 151-157, Feb. 2007.
-* M. de Berg, O. Cheong, M. van Kreveld, and M. Overmars, [Computational Geometry - Algorithms and Applications](https://www.springer.com/gp/book/9783540779735), Springer-Verlag, third edition, 2008.
-* C. Silpa-Anan and R. Hartley, [Optimised KD-trees for fast image descriptor matching](http://vigir.missouri.edu/~gdesouza/Research/Conference_CDs/IEEE_CVPR_2008/data/papers/298.pdf), In CVPR, 2008.
+* J. L. Bentley, Multidimensional binary search trees used for associative searching, Communications of the ACM, vol. 18, no. 9, pp. 509–517, 1975.
+* S. Arya and D. M. Mount, Algorithms for fast vector quantization, In IEEE Data Compression Conference, pp. 381–390, March 1993.
+* S. Maneewongvatana and D. M. Mount, It's okay to be skinny, if your friends are fat, 4th Annual CGC Workshop on Computational Geometry, 1999.
+* S. Arya and H. Y. Fu, Expected-case complexity of approximate nearest neighbor searching, In Proceedings of the 11th ACM-SIAM Symposium on Discrete Algorithms, 2000.
+* N. Sample, M. Haines, M. Arnold and T. Purcell, Optimizing Search Strategies in k-d Trees, In: 5th WSES/IEEE World Multiconference on Circuits, Systems, Communications & Computers (CSCC 2001), July 2001.
+* A. Yershova and S. M. LaValle, Improving Motion-Planning Algorithms by Efficient Nearest-Neighbor Searching, In IEEE Transactions on Robotics, vol. 23, no. 1, pp. 151–157, Feb. 2007.
+* M. de Berg, O. Cheong, M. van Kreveld, and M. Overmars, Computational Geometry - Algorithms and Applications, Springer-Verlag, third edition, 2008.
+* C. Silpa-Anan and R. Hartley, Optimised KD-trees for fast image descriptor matching, In CVPR, 2008.

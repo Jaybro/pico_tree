@@ -1,10 +1,11 @@
-
-
 #pragma once
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <numeric>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "pico_tree/internal/box.hpp"
@@ -431,22 +432,21 @@ class build_kd_tree_impl {
   node_allocator_type& allocator_;
 };
 
-//! \brief kd_tree meta information depending on the SpaceTag_ template
-//! argument.
-template <typename SpaceTag_>
-struct kd_tree_space_tag_traits;
+//! \brief kd_tree meta information depending on the IsTopological_ argument.
+template <bool IsTopological_>
+struct kd_tree_space_traits;
 
-//! \brief kd_tree meta information for the euclidean_space_tag.
+//! \brief kd_tree meta information for a Euclidean space.
 template <>
-struct kd_tree_space_tag_traits<euclidean_space_tag> {
+struct kd_tree_space_traits<false> {
   //! \brief Supported node type.
   template <typename Index_, typename Scalar_>
   using node_type = kd_tree_node_euclidean<Index_, Scalar_>;
 };
 
-//! \brief kd_tree meta information for the topological_space_tag.
+//! \brief kd_tree meta information for a topological space.
 template <>
-struct kd_tree_space_tag_traits<topological_space_tag> {
+struct kd_tree_space_traits<true> {
   //! \brief Supported node type.
   template <typename Index_, typename Scalar_>
   using node_type = kd_tree_node_topological<Index_, Scalar_>;

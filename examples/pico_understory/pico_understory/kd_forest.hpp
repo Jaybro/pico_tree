@@ -70,8 +70,7 @@ class kd_forest {
   inline void search_nearest(
       P_ const& x, size_type max_leaves_visited, V_& visitor) const {
     internal::point_wrapper<P_> p(x);
-    search_nearest(
-        p, max_leaves_visited, visitor, typename Metric_::space_category());
+    search_nearest_impl(p, max_leaves_visited, visitor);
   }
 
   //! \brief Searches for the nearest neighbor of point \p x.
@@ -87,12 +86,11 @@ class kd_forest {
  private:
   //! \brief Returns the nearest neighbor (or neighbors) of point \p x depending
   //! on their selection by visitor \p visitor for node \p node.
-  template <typename PointWrapper_, typename Visitor_>
-  inline void search_nearest(
-      PointWrapper_ point,
+  template <typename P_, typename Visitor_>
+  inline void search_nearest_impl(
+      internal::point_wrapper<P_> point,
       size_type max_leaves_visited,
-      Visitor_& visitor,
-      euclidean_space_tag) const {
+      Visitor_& visitor) const {
     // Range based for loop (rightfully) results in a warning that shouldn't be
     // needed if the user creates the forest with at least a single tree.
     for (std::size_t i = 0; i < data_.size(); ++i) {
