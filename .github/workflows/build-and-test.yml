@@ -5,10 +5,14 @@ on: [push]
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, ubuntu-latest, windows-latest]
 
     runs-on: ${{ matrix.os }}
+
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
 
     steps:
       - name: Add ./install to $PATH
@@ -21,10 +25,10 @@ jobs:
 
       # Clones to ${{ github.workspace }}.
       - name: Clone PicoTree
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Clone Google Test
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           repository: google/googletest
           ref: release-1.12.1
@@ -37,7 +41,7 @@ jobs:
           cd eigen && git switch -c 3.3.9
 
       - name: Clone OpenCV
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           repository: opencv/opencv
           ref: 4.6.0

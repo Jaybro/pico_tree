@@ -27,37 +27,66 @@ dtype.
 )ptdoc")
       .def(
           "__iter__",
-          [](darray& a) { return py::make_iterator(a.begin(), a.end()); },
+          [](darray& a) {
+            return py::make_iterator(
+                a.begin(), a.end(), py::keep_alive<0, 1>());
+          },
           py::keep_alive<0, 1>(),
           "Return an iterator over the contained ndarrays.")
+      // Workaround for a pybind11 segfault (observed in 3.1.0) where
+      // py::keep_alive<0, 1>() runs in postcall with PYBIND11_TRY_NEXT_OVERLOAD
+      // when argument conversion fails (fixed upstream in
+      // https://github.com/pybind/pybind11/pull/6183, superseding
+      // https://github.com/pybind/pybind11/pull/6154). Using a single overload
+      // taking py::object (without .none(false)) lets load_args succeed on
+      // subscript calls so that path is avoided.
+      //
+      // Consequence: keep_alive<0, 1>() also applies to the slice branch,
+      // so slicing keeps the source DArray alive until the returned copy is
+      // destroyed (and repeated slicing chains those lifetimes).
       .def(
           "__getitem__",
-          [](darray& a, darray::difference_type i) {
-            if (i < 0) {
-              i += a.size();
+          [](darray& a, py::object s) -> py::object {
+            if (py::isinstance<py::slice>(s)) {
+              py::ssize_t start = 0, stop = 0, step = 0, slice_length = 0;
+              if (!s.cast<py::slice>().compute(
+                      static_cast<py::ssize_t>(a.size()),
+                      &start,
+                      &stop,
+                      &step,
+                      &slice_length)) {
+                throw py::error_already_set();
+              }
+              return py::cast(a.copy(
+                  static_cast<std::size_t>(start),
+                  static_cast<std::size_t>(step),
+                  static_cast<std::size_t>(slice_length)));
+            } else {
+              if (!py::isinstance<py::int_>(s) &&
+                  !py::hasattr(s, "__index__")) {
+                throw py::type_error(
+                    "DArray indices must be integers or slices");
+              }
+
+              darray::difference_type i = 0;
+              try {
+                i = s.cast<darray::difference_type>();
+              } catch (py::cast_error const&) {
+                throw py::index_error();
+              }
+
+              if (i < 0) {
+                i += static_cast<darray::difference_type>(a.size());
+              }
+              if (i < 0 || static_cast<darray::size_type>(i) >= a.size()) {
+                throw py::index_error();
+              }
+
+              return a[static_cast<darray::size_type>(i)];
             }
-
-            if (i < 0 || static_cast<darray::size_type>(i) >= a.size()) {
-              throw py::index_error();
-            }
-
-            return a[static_cast<darray::size_type>(i)];
-          },
-          py::arg("i").none(false),
-          py::keep_alive<0, 1>(),
-          "x.__getitem__(y) <==> x[y].")
-      // Slicing protocol
-      .def(
-          "__getitem__",
-          [](darray const& a, py::slice slice) -> darray {
-            std::size_t start, stop, step, slice_length;
-
-            if (!slice.compute(a.size(), &start, &stop, &step, &slice_length))
-              throw py::error_already_set();
-
-            return a.copy(start, step, slice_length);
           },
           py::arg("s"),
+          py::keep_alive<0, 1>(),
           "x.__getitem__(y) <==> x[y].")
       .def("__len__", &darray::size, "Return len(self).")
       .def_property_readonly(

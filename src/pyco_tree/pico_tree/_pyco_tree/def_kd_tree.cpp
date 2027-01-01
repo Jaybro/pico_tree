@@ -182,6 +182,7 @@ store the result in the specified output.
   m.def(
       "load_kd_tree",
       &load_kd_tree,
+      py::keep_alive<0, 1>(),
       py::return_value_policy::move,
       py::arg("pts"),
       py::arg("filename"),
