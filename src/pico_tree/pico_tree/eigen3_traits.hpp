@@ -1,10 +1,12 @@
 #pragma once
 
+#include <type_traits>
+//
 #include <Eigen/Core>
 
-#include "core.hpp"
-#include "point_traits.hpp"
-#include "space_traits.hpp"
+#include "pico_tree/core.hpp"
+#include "pico_tree/point_traits.hpp"
+#include "pico_tree/space_traits.hpp"
 
 //! \file eigen3_traits.hpp
 //! \brief Provides an interface for spaces and points when working with types

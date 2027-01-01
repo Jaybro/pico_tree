@@ -1,5 +1,7 @@
 #pragma once
 
+#include <pico_tree/core.hpp>
+
 #include "py_array_map.hpp"
 
 namespace pyco_tree {

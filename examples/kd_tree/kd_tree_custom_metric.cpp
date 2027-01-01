@@ -18,9 +18,6 @@ template <std::size_t P_>
 struct metric_lp_p {
   static_assert(P_ > 0, "P_CANNOT_BE_ZERO");
 
-  // Indicate that this metric is a Euclidean one.
-  using space_category = pico_tree::euclidean_space_tag;
-
   // Calculates the distance between two points.
   template <typename InputIterator_>
   auto operator()(
@@ -46,11 +43,6 @@ struct metric_lp_p {
 // torus is the Cartesian product of two circles S1 x S1. The values of each of
 // the point coordinates should be within the range of [0...1].
 struct metric_t2_squared {
-  // Indicate that this metric is defined on a topological space. The
-  // topological_space_tag is required because the torus wraps around in both
-  // dimensions.
-  using space_category = pico_tree::topological_space_tag;
-
   // Calculates the distance between two points.
   template <typename InputIterator_>
   auto operator()(
@@ -76,6 +68,12 @@ struct metric_t2_squared {
     p(pico_tree::one_space_s1{});
   }
 };
+
+// Indicate that this metric is defined on a topological space. This is required
+// because the torus wraps around in both dimensions.
+template <>
+inline constexpr bool pico_tree::enable_topological_metric<metric_t2_squared> =
+    true;
 
 void search_lp3_3() {
   using point = pico_tree::point_2f;

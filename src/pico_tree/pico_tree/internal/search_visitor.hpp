@@ -1,7 +1,12 @@
 #pragma once
 
 #include <algorithm>
+#include <functional>
 #include <iterator>
+#include <limits>
+#include <type_traits>
+#include <utility>
+#include <vector>
 
 #include "pico_tree/core.hpp"
 

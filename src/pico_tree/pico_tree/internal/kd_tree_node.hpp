@@ -1,5 +1,7 @@
 #pragma once
 
+#include "pico_tree/core.hpp"
+
 namespace pico_tree::internal {
 
 //!\brief Binary node base.

@@ -2,6 +2,7 @@
 
 #include <array>
 #include <limits>
+#include <type_traits>
 #include <vector>
 
 #include "pico_tree/core.hpp"
@@ -70,9 +71,10 @@ class box_base {
   //! \param p_max_value Output parameter for the range of the longest axis.
   constexpr void max_side(
       size_type& p_max_index, scalar_type& p_max_value) const {
-    p_max_value = std::numeric_limits<scalar_type>::lowest();
+    p_max_index = 0;
+    p_max_value = max(0) - min(0);
 
-    for (size_type i = 0; i < derived().size(); ++i) {
+    for (size_type i = 1; i < derived().size(); ++i) {
       scalar_type const delta = max(i) - min(i);
       if (delta > p_max_value) {
         p_max_index = i;
@@ -315,7 +317,7 @@ class metric_box_map {
   constexpr metric_box_map& operator=(metric_box_map const&) = delete;
 
   bool contains(scalar_type const* const p) const {
-    for (std::size_t i = 0; i < size(); ++i) {
+    for (size_type i = 0; i < size(); ++i) {
       if (!contains(min(i), max(i), p[i], static_cast<int>(i))) {
         return false;
       }
@@ -328,7 +330,7 @@ class metric_box_map {
   // coordinate.
   template <typename OtherDerived_>
   bool contains(box_base<OtherDerived_> const& x) const {
-    for (std::size_t i = 0; i < size(); ++i) {
+    for (size_type i = 0; i < size(); ++i) {
       if (!contains(
               min(i),
               max(i),

@@ -1,18 +1,17 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <iterator>
-#include <limits>
 
-#include "core.hpp"
-#include "distance.hpp"
+#include "pico_tree/distance.hpp"
 
 namespace pico_tree {
 
 namespace internal {
 
 //! \brief Calculates the distance between two coordinates.
-struct distance_fn {
+struct r1_distance_fn {
   template <typename Scalar_>
   constexpr Scalar_ operator()(Scalar_ x, Scalar_ y) const {
     return r1_distance(x, y);
@@ -52,23 +51,26 @@ constexpr auto sum(
 
 }  // namespace internal
 
-//! \brief This tag indicates that a metric to supports the most generic space
-//! that can be used with PicoTree's search structures.
-//! \details A space tag is used by PicoTree to select the correct algorithms
-//! for use with a particular space.
-//!
-//! Usings the topological_space_tag for metrics allows support for
+//! \brief This opt-in trait indicates that a metric advertises itself as a
+//! topological metric instead of a Euclidean metric.
+//! \details Setting trait enable_topological_metric to true allows support for
 //! identifications in point sets. A practical example is that of the unit
 //! circle represented by the interval [0, 1]. Here, 0 and 1 are the same point
 //! on the circle and performing a radius query around both values should result
 //! in the same point set.
-class topological_space_tag {};
+template <typename T_>
+inline constexpr bool enable_topological_metric = false;
 
-//! \brief This tag indicates that a metric supports the Euclidean space with
-//! PicoTree's search structures.
-//! \details Supports the fastest queries but doesn't support identifications.
-//! \see topological_space_tag
-class euclidean_space_tag : public topological_space_tag {};
+//! \brief This opt-in trait indicates that a metric combines per-coordinate
+//! distances using the maximum instead of a sum.
+//! \details Setting trait enable_max_metric to true updates node bounding-box
+//! distances with std::max instead of the default additive update during
+//! search. A practical example is the Chebyshev (L-infinity) metric. For a
+//! query at (0, 0), split offsets of 3 and 4 along separate axes give a lower
+//! bound of max(3, 4) = 4. Summing them gives 7 and can falsely prune a valid
+//! neighbor at (3, 4) whose actual distance is 4.
+template <typename T_>
+inline constexpr bool enable_max_metric = false;
 
 //! \brief metric_l1 metric for measuring the Taxicab or Manhattan distance
 //! between points.
@@ -76,9 +78,6 @@ class euclidean_space_tag : public topological_space_tag {};
 //! * https://en.wikipedia.org/wiki/Metric_space
 //! * https://en.wikipedia.org/wiki/Lp_space
 struct metric_l1 {
-  //! \brief This tag specifies the supported space by this metric.
-  using space_category = euclidean_space_tag;
-
   template <
       typename InputIterator1_,
       typename InputSentinel1_,
@@ -87,7 +86,7 @@ struct metric_l1 {
       InputIterator1_ begin1,
       InputSentinel1_ end1,
       InputIterator2_ begin2) const {
-    return internal::sum(begin1, end1, begin2, internal::distance_fn());
+    return internal::sum(begin1, end1, begin2, internal::r1_distance_fn());
   }
 
   //! \brief Returns the absolute value of \p x.
@@ -101,9 +100,6 @@ struct metric_l1 {
 //! distances between points. It does not satisfy the triangle inequality.
 //! \see metric_l1
 struct metric_l2_squared {
-  //! \brief This tag specifies the supported space by this metric.
-  using space_category = euclidean_space_tag;
-
   template <
       typename InputIterator1_,
       typename InputSentinel1_,
@@ -123,10 +119,7 @@ struct metric_l2_squared {
   }
 };
 
-struct metric_lpinf {
-  //! \brief This tag specifies the supported space by this metric.
-  using space_category = euclidean_space_tag;
-
+struct metric_linf {
   template <
       typename InputIterator1_,
       typename InputSentinel1_,
@@ -154,36 +147,8 @@ struct metric_lpinf {
   }
 };
 
-struct metric_lninf {
-  //! \brief This tag specifies the supported space by this metric.
-  using space_category = euclidean_space_tag;
-
-  template <
-      typename InputIterator1_,
-      typename InputSentinel1_,
-      typename InputIterator2_>
-  constexpr auto operator()(
-      InputIterator1_ begin1,
-      InputSentinel1_ end1,
-      InputIterator2_ begin2) const {
-    using scalar_type =
-        typename std::iterator_traits<InputIterator1_>::value_type;
-
-    scalar_type d = std::numeric_limits<scalar_type>::max();
-
-    for (; begin1 != end1; ++begin1, ++begin2) {
-      d = std::min(d, r1_distance(*begin1, *begin2));
-    }
-
-    return d;
-  }
-
-  //! \brief Returns the absolute value of \p x.
-  template <typename Scalar_>
-  constexpr Scalar_ operator()(Scalar_ x) const {
-    return std::abs(x);
-  }
-};
+template <>
+inline constexpr bool enable_max_metric<metric_linf> = true;
 
 //! \brief The metric_so2 measures distances on the unit circle S1. The
 //! coordinate of each point is expected to be within the range [0...1].
@@ -195,9 +160,6 @@ struct metric_lninf {
 //! * https://en.wikipedia.org/wiki/Intrinsic_metric
 //! * https://en.wikipedia.org/wiki/Great-circle_distance
 struct metric_so2 {
-  //! \brief This tag specifies the supported space by this metric.
-  using space_category = topological_space_tag;
-
   template <
       typename InputIterator1_,
       typename InputSentinel1_,
@@ -219,6 +181,9 @@ struct metric_so2 {
   }
 };
 
+template <>
+inline constexpr bool enable_topological_metric<metric_so2> = true;
+
 //! \brief The metric_se2_squared measures distances in Euclidean space between
 //! Euclidean motions. The third coordinate of each point is expected to be
 //! within the range [0...1].
@@ -226,9 +191,6 @@ struct metric_so2 {
 //! For more details:
 //! * https://en.wikipedia.org/wiki/Euclidean_group
 struct metric_se2_squared {
-  //! \brief This tag specifies the supported space by this metric.
-  using space_category = topological_space_tag;
-
   template <
       typename InputIterator1_,
       typename InputSentinel1_,
@@ -237,7 +199,7 @@ struct metric_se2_squared {
       InputIterator1_ begin1, InputSentinel1_, InputIterator2_ begin2) const {
     return internal::sum(
                begin1, begin1 + 2, begin2, internal::squared_r1_distance_fn()) +
-           squared_s1_distance(*(begin1 + 2), *(begin2 + 2));
+        squared_s1_distance(*(begin1 + 2), *(begin2 + 2));
   }
 
   //! \brief Returns the squared value of \p x.
@@ -255,5 +217,8 @@ struct metric_se2_squared {
     }
   }
 };
+
+template <>
+inline constexpr bool enable_topological_metric<metric_se2_squared> = true;
 
 }  // namespace pico_tree

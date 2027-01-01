@@ -92,11 +92,9 @@ void test_box(
   // topological metrics.
   using metric_type = typename Tree_::metric_type;
   using box_map_type = std::conditional_t<
-      std::is_same_v<
-          typename metric_type::space_category,
-          pico_tree::euclidean_space_tag>,
-      pico_tree::internal::box_map<scalar_type const, dim>,
-      pico_tree::internal::metric_box_map<scalar_type const, dim, metric_type>>;
+      pico_tree::enable_topological_metric<metric_type>,
+      pico_tree::internal::metric_box_map<scalar_type const, dim, metric_type>,
+      pico_tree::internal::box_map<scalar_type const, dim>>;
 
   pico_tree::internal::space_wrapper<typename Tree_::space_type> space(
       tree.space());

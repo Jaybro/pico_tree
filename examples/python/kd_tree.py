@@ -19,8 +19,8 @@ def kd_tree_creation():
     # Metric.L1: The sum of absolute differences.
     t = pt.KdTree(p, pt.Metric.L1, 10)
     print(f"{t}")
-    # Metric.LPInf: The max of absolute differences.
-    t = pt.KdTree(p, pt.Metric.LPInf, 10)
+    # Metric.LInf: The max of absolute differences.
+    t = pt.KdTree(p, pt.Metric.LInf, 10)
     print(f"{t}")
     # Both the in and output distances are squared when using
     # Metric.L2Squared.

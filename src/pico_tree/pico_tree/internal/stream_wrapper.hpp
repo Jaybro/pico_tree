@@ -1,6 +1,10 @@
 #pragma once
 
+#include <cstddef>
 #include <fstream>
+#include <ios>
+#include <istream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 

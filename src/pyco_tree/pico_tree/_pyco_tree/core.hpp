@@ -5,11 +5,12 @@
 //
 #include <pybind11/numpy.h>
 
+#include <pico_tree/core.hpp>
 #include <pico_tree/metric.hpp>
 
-namespace py = pybind11;
-
 namespace pyco_tree {
+
+namespace py = pybind11;
 
 template <typename T_>
 struct string_traits;
@@ -35,8 +36,8 @@ struct string_traits<pico_tree::metric_l2_squared> {
 };
 
 template <>
-struct string_traits<pico_tree::metric_lpinf> {
-  static std::string type_string() { return "LPInf"; }
+struct string_traits<pico_tree::metric_linf> {
+  static std::string type_string() { return "LInf"; }
 };
 
 inline bool is_row_major(py::array const& array) {

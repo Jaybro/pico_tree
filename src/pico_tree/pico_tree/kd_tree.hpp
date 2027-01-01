@@ -1,11 +1,21 @@
 #pragma once
 
-#include "pico_tree/internal/box.hpp"
+#include <algorithm>
+#include <fstream>
+#include <ios>
+#include <iterator>
+#include <string>
+#include <type_traits>
+#include <utility>
+
+#include "pico_tree/core.hpp"
 #include "pico_tree/internal/kd_tree_builder.hpp"
+#include "pico_tree/internal/kd_tree_data.hpp"
 #include "pico_tree/internal/kd_tree_search.hpp"
 #include "pico_tree/internal/point_wrapper.hpp"
 #include "pico_tree/internal/search_visitor.hpp"
 #include "pico_tree/internal/space_wrapper.hpp"
+#include "pico_tree/internal/stream_wrapper.hpp"
 #include "pico_tree/internal/type_traits.hpp"
 #include "pico_tree/metric.hpp"
 
@@ -27,9 +37,9 @@ class kd_tree {
 
   using space_wrapper_type =
       internal::space_wrapper<internal::remove_reference_wrapper_t<Space_>>;
-  //! \brief Node type based on Metric_::space_category.
-  using node_type = typename internal::kd_tree_space_tag_traits<
-      typename Metric_::space_category>::
+  //! \brief Node type based on enable_topological_metric<Metric_>.
+  using node_type = typename internal::kd_tree_space_traits<
+      enable_topological_metric<Metric_>>::
       template node_type<Index_, typename space_wrapper_type::scalar_type>;
   using kd_tree_data_type =
       internal::kd_tree_data<node_type, space_wrapper_type::dim>;
@@ -116,7 +126,7 @@ class kd_tree {
         "POINT_AND_TREE_DIMS_DIFFER");
 
     internal::point_wrapper<P_> p(x);
-    search_nearest(p, visitor, typename Metric_::space_category());
+    search_nearest_impl(p, visitor);
   }
 
   //! \brief Searches for the nearest neighbor of point \p x.
@@ -149,7 +159,7 @@ class kd_tree {
   //! neighbor<index_type, scalar_type> nn;
   //! tree.search_nn(p, e, nn);
   //! // Optionally scale back to the actual metric distance.
-  //! nn.second *= e;
+  //! nn.distance *= e;
   //! \endcode
   template <typename P_>
   inline void search_nn(
@@ -379,32 +389,28 @@ class kd_tree {
 
   //! \brief Returns the nearest neighbor (or neighbors) of point \p x depending
   //! on their selection by visitor \p visitor for node \p node.
-  template <typename PointWrapper_, typename Visitor_>
-  inline void search_nearest(
-      PointWrapper_ point, Visitor_& visitor, euclidean_space_tag) const {
-    internal::search_nearest_euclidean<
-        space_wrapper_type,
-        Metric_,
-        PointWrapper_,
-        Visitor_,
-        index_type>(
-        space_wrapper_type(space_), metric_, data_.indices, point, visitor)(
-        data_.root_node);
-  }
-
-  //! \brief Returns the nearest neighbor (or neighbors) of point \p x depending
-  //! on their selection by visitor \p visitor for node \p node.
-  template <typename PointWrapper_, typename Visitor_>
-  inline void search_nearest(
-      PointWrapper_ point, Visitor_& visitor, topological_space_tag) const {
-    internal::search_nearest_topological<
-        space_wrapper_type,
-        Metric_,
-        PointWrapper_,
-        Visitor_,
-        index_type>(
-        space_wrapper_type(space_), metric_, data_.indices, point, visitor)(
-        data_.root_node);
+  template <typename P_, typename Visitor_>
+  inline void search_nearest_impl(
+      internal::point_wrapper<P_> point, Visitor_& visitor) const {
+    if constexpr (enable_topological_metric<metric_type>) {
+      internal::search_nearest_topological<
+          space_wrapper_type,
+          Metric_,
+          internal::point_wrapper<P_>,
+          Visitor_,
+          index_type>(
+          space_wrapper_type(space_), metric_, data_.indices, point, visitor)(
+          data_.root_node);
+    } else {
+      internal::search_nearest_euclidean<
+          space_wrapper_type,
+          Metric_,
+          internal::point_wrapper<P_>,
+          Visitor_,
+          index_type>(
+          space_wrapper_type(space_), metric_, data_.indices, point, visitor)(
+          data_.root_node);
+    }
   }
 
   //! \brief Point set used for querying point data.

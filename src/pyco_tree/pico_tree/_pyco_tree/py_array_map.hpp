@@ -1,13 +1,13 @@
 #pragma once
 
+#include <stdexcept>
+//
 #include <pybind11/numpy.h>
 
+#include <pico_tree/core.hpp>
 #include <pico_tree/map_traits.hpp>
-#include <stdexcept>
 
 #include "core.hpp"
-
-namespace py = pybind11;
 
 namespace pyco_tree {
 

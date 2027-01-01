@@ -1,0 +1,25 @@
+﻿---
+# Used style.
+BasedOnStyle: Google
+
+# Some folks prefer to write "int& foo" while others prefer "int &foo". The
+# Google Style Guide only asks for consistency within a project, we chose
+# "int& foo" for this project:
+DerivePointerAlignment: false
+PointerAlignment: Left
+
+# A small adaptation of the Google style for more consistent handling of
+# parameters and arguments. The changes prevent random indentation when the
+# function name and arguments (or parameters) don't fit on a single line. The
+# resulting style is actually allowed by Google if the first argument or
+# parameter doesn't fit on the same line as the function name:
+# https://google.github.io/styleguide/cppguide.html#Function_Declarations_and_Definitions 
+AlignAfterOpenBracket: AlwaysBreak
+BinPackArguments: false
+BinPackParameters: false
+
+# Keep wrapped binary expressions (e.g., chained + or &&) at a fixed
+# continuation indent instead of aligning to the first operand, which shifts
+# with type and variable name length.
+AlignOperands: DontAlign
+...

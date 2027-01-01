@@ -7,12 +7,16 @@
 
 namespace pti = pico_tree::internal;
 
+namespace {
+
 template <typename Metric_, typename P0_, typename P1_>
 inline auto distance(Metric_ const& metric, P0_ const& p0, P1_ const& p1) {
   auto w0 = pti::point_wrapper<P0_>(p0);
   auto w1 = pti::point_wrapper<P0_>(p1);
   return metric(w0.begin(), w0.end(), w1.begin());
 }
+
+}  // namespace
 
 TEST(MetricTest, L1) {
   pico_tree::point_2f p0{2.0f, 4.0f};
@@ -48,19 +52,9 @@ TEST(MetricTest, LPInf) {
   pico_tree::point_2f p0{2.0f, 4.0f};
   pico_tree::point_2f p1{10.0f, 1.0f};
 
-  pico_tree::metric_lpinf metric;
+  pico_tree::metric_linf metric;
 
   EXPECT_FLOAT_EQ(distance(metric, p0, p1), 8.0f);
-  EXPECT_FLOAT_EQ(metric(-3.1f), 3.1f);
-}
-
-TEST(MetricTest, LNInf) {
-  pico_tree::point_2f p0{2.0f, 4.0f};
-  pico_tree::point_2f p1{10.0f, 1.0f};
-
-  pico_tree::metric_lninf metric;
-
-  EXPECT_FLOAT_EQ(distance(metric, p0, p1), 3.0f);
   EXPECT_FLOAT_EQ(metric(-3.1f), 3.1f);
 }
 

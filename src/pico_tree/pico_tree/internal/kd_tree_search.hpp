@@ -1,10 +1,16 @@
 #pragma once
 
+#include <algorithm>
+#include <iterator>
+#include <type_traits>
 #include <vector>
 
+#include "pico_tree/core.hpp"
 #include "pico_tree/internal/box.hpp"
+#include "pico_tree/internal/kd_tree_builder.hpp"
 #include "pico_tree/internal/kd_tree_node.hpp"
 #include "pico_tree/internal/point.hpp"
+#include "pico_tree/internal/segment.hpp"
 #include "pico_tree/metric.hpp"
 
 namespace pico_tree::internal {
@@ -23,15 +29,17 @@ template <
     typename Index_>
 class search_nearest_euclidean {
  public:
+  using space_type = SpaceWrapper_;
+  using metric_type = Metric_;
   using index_type = Index_;
-  using scalar_type = typename SpaceWrapper_::scalar_type;
-  using point_type = point<scalar_type, SpaceWrapper_::dim>;
+  using scalar_type = typename space_type::scalar_type;
+  using point_type = point<scalar_type, space_type::dim>;
   //! \brief Node type supported by search_nearest_euclidean.
   using node_type = kd_tree_node_euclidean<index_type, scalar_type>;
 
   inline search_nearest_euclidean(
-      SpaceWrapper_ space,
-      Metric_ metric,
+      space_type space,
+      metric_type metric,
       std::vector<index_type> const& indices,
       PointWrapper_ query,
       Visitor_& visitor)
@@ -44,7 +52,9 @@ class search_nearest_euclidean {
 
   //! \brief Search nearest neighbors starting from \p node.
   inline void operator()(node_type const* const node) {
-    node_box_offset_.fill(scalar_type(0.0));
+    if constexpr (!enable_max_metric<metric_type>) {
+      node_box_offset_.fill(scalar_type(0.0));
+    }
     search_nearest(node, scalar_type(0.0));
   }
 
@@ -87,25 +97,33 @@ class search_nearest_euclidean {
       // The distance and offset for node_1st is the same as that of its parent.
       search_nearest(node_1st, node_box_distance);
 
-      // Calculate the distance to node_2nd.
-      // NOTE: This method only works with Lp norms to which the exponent is not
-      // applied.
-      scalar_type const old_offset = node_box_offset_[split_dim];
-      node_box_distance = node_box_distance - old_offset + new_offset;
-
-      // The value visitor->max() contains the current nearest neighbor distance
+      // The value visitor_.max() contains the current nearest neighbor distance
       // or otherwise current maximum search distance. When testing against the
       // split value we determine if we should go into the neighboring node.
-      if (visitor_.max() >= node_box_distance) {
-        node_box_offset_[split_dim] = new_offset;
-        search_nearest(node_2nd, node_box_distance);
-        node_box_offset_[split_dim] = old_offset;
+      if constexpr (enable_max_metric<metric_type>) {
+        node_box_distance = std::max(node_box_distance, new_offset);
+
+        if (visitor_.max() >= node_box_distance) {
+          search_nearest(node_2nd, node_box_distance);
+        }
+      } else {
+        // Calculate the distance to node_2nd.
+        // NOTE: This method only works with Lp norms to which the exponent is
+        // not applied.
+        scalar_type const old_offset = node_box_offset_[split_dim];
+        node_box_distance = node_box_distance - old_offset + new_offset;
+
+        if (visitor_.max() >= node_box_distance) {
+          node_box_offset_[split_dim] = new_offset;
+          search_nearest(node_2nd, node_box_distance);
+          node_box_offset_[split_dim] = old_offset;
+        }
       }
     }
   }
 
-  SpaceWrapper_ space_;
-  Metric_ metric_;
+  space_type space_;
+  metric_type metric_;
   std::vector<index_type> const& indices_;
   PointWrapper_ query_;
   point_type node_box_offset_;
@@ -121,15 +139,17 @@ template <
     typename Index_>
 class search_nearest_topological {
  public:
+  using space_type = SpaceWrapper_;
+  using metric_type = Metric_;
   using index_type = Index_;
-  using scalar_type = typename SpaceWrapper_::scalar_type;
-  using point_type = point<scalar_type, SpaceWrapper_::dim>;
+  using scalar_type = typename space_type::scalar_type;
+  using point_type = point<scalar_type, space_type::dim>;
   //! \brief Node type supported by search_nearest_topological.
   using node_type = kd_tree_node_topological<index_type, scalar_type>;
 
   inline search_nearest_topological(
-      SpaceWrapper_ space,
-      Metric_ metric,
+      space_type space,
+      metric_type metric,
       std::vector<index_type> const& indices,
       PointWrapper_ query,
       Visitor_& visitor)
@@ -142,7 +162,9 @@ class search_nearest_topological {
 
   //! \brief Search nearest neighbors starting from \p node.
   inline void operator()(node_type const* const node) {
-    node_box_offset_.fill(scalar_type(0.0));
+    if constexpr (!enable_max_metric<metric_type>) {
+      node_box_offset_.fill(scalar_type(0.0));
+    }
     search_nearest(node, scalar_type(0.0));
   }
 
@@ -188,16 +210,27 @@ class search_nearest_topological {
 
       search_nearest(node_1st, node_box_distance);
 
-      scalar_type const old_offset = node_box_offset_[split_dim];
-      node_box_distance = node_box_distance - old_offset + new_offset;
-
-      // The value visitor->max() contains the current nearest neighbor distance
+      // The value visitor_.max() contains the current nearest neighbor distance
       // or otherwise current maximum search distance. When testing against the
       // split value we determine if we should go into the neighboring node.
-      if (visitor_.max() >= node_box_distance) {
-        node_box_offset_[split_dim] = new_offset;
-        search_nearest(node_2nd, node_box_distance);
-        node_box_offset_[split_dim] = old_offset;
+      if constexpr (enable_max_metric<metric_type>) {
+        node_box_distance = std::max(node_box_distance, new_offset);
+
+        if (visitor_.max() >= node_box_distance) {
+          search_nearest(node_2nd, node_box_distance);
+        }
+      } else {
+        // Calculate the distance to node_2nd.
+        // NOTE: This method only works with Lp norms to which the exponent is
+        // not applied.
+        scalar_type const old_offset = node_box_offset_[split_dim];
+        node_box_distance = node_box_distance - old_offset + new_offset;
+
+        if (visitor_.max() >= node_box_distance) {
+          node_box_offset_[split_dim] = new_offset;
+          search_nearest(node_2nd, node_box_distance);
+          node_box_offset_[split_dim] = old_offset;
+        }
       }
     }
   }
@@ -220,8 +253,8 @@ class search_nearest_topological {
     return segment_s1<scalar_type>(min, max).distance(v);
   }
 
-  SpaceWrapper_ space_;
-  Metric_ metric_;
+  space_type space_;
+  metric_type metric_;
   std::vector<index_type> const& indices_;
   PointWrapper_ query_;
   point_type node_box_offset_;
@@ -236,9 +269,8 @@ class search_nearest_topological {
 //! nearest neighbor searches.
 template <typename SpaceWrapper_, typename Metric_, typename Index_>
 class search_box {
-  using space_category = typename Metric_::space_category;
-  static constexpr bool is_euclidean_space_v =
-      std::is_same_v<space_category, euclidean_space_tag>;
+  static constexpr bool is_topological_space_v =
+      enable_topological_metric<Metric_>;
 
  public:
   using index_type = Index_;
@@ -246,11 +278,11 @@ class search_box {
   static size_t constexpr dim = SpaceWrapper_::dim;
   using box_type = box<scalar_type, dim>;
   using box_map_type = std::conditional_t<
-      is_euclidean_space_v,
-      box_map<scalar_type const, dim>,
-      metric_box_map<scalar_type const, dim, Metric_>>;
-  using node_type = typename kd_tree_space_tag_traits<
-      space_category>::template node_type<index_type, scalar_type>;
+      is_topological_space_v,
+      metric_box_map<scalar_type const, dim, Metric_>,
+      box_map<scalar_type const, dim>>;
+  using node_type = typename kd_tree_space_traits<
+      is_topological_space_v>::template node_type<index_type, scalar_type>;
 
   inline search_box(
       SpaceWrapper_ space,
@@ -314,21 +346,21 @@ class search_box {
 
   bool intersects_left(
       size_t const split_dim, node_type const* const node) const {
-    if constexpr (is_euclidean_space_v) {
-      return query_.min(split_dim) <= node->data.branch.left_max;
-    } else {
+    if constexpr (is_topological_space_v) {
       return query_.min(split_dim) <= node->data.branch.left_max ||
-             query_.max(split_dim) >= node->data.branch.left_min;
+          query_.max(split_dim) >= node->data.branch.left_min;
+    } else {
+      return query_.min(split_dim) <= node->data.branch.left_max;
     }
   }
 
   bool intersects_right(
       size_t const split_dim, node_type const* const node) const {
-    if constexpr (is_euclidean_space_v) {
-      return query_.max(split_dim) >= node->data.branch.right_min;
-    } else {
+    if constexpr (is_topological_space_v) {
       return query_.max(split_dim) >= node->data.branch.right_min ||
-             query_.min(split_dim) <= node->data.branch.right_max;
+          query_.min(split_dim) <= node->data.branch.right_max;
+    } else {
+      return query_.max(split_dim) >= node->data.branch.right_min;
     }
   }
 
