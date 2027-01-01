@@ -5,6 +5,7 @@ on: [push]
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, ubuntu-latest, windows-latest]
 
@@ -13,10 +14,10 @@ jobs:
     steps:
       # Clones to ${{ github.workspace }}.
       - name: Clone PicoTree
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: "3.10"
 
@@ -24,7 +25,7 @@ jobs:
       - name: Setup OpenMP for macOS
         if: runner.os == 'macOS'
         run: |
-          brew install libomp 
+          brew install libomp
           brew link --force libomp
 
       # The global version of pybind11 allows us to find it via CMake.
@@ -37,7 +38,7 @@ jobs:
           python -m pip install pybind11-global
 
       - name: Install with pip
-        run: python -m pip install ./ -v
+        run: python -m pip install --no-build-isolation ./ -v
 
       - name: Test Python bindings
-        run: python -m unittest discover -s ./test/pyco_tree -p '*_test.py' -v
+        run: python -X faulthandler -m unittest discover -s ./test/pyco_tree -p '*_test.py' -v

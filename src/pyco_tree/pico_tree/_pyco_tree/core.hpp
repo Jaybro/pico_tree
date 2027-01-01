@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cstddef>
+#include <string>
+//
 #include <pybind11/numpy.h>
 
 #include <pico_tree/metric.hpp>

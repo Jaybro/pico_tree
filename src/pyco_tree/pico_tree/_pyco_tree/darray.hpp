@@ -37,24 +37,22 @@ class darray_impl : public darray_impl_base {
   darray_impl(std::vector<std::vector<T_>> array) : array_(std::move(array)) {}
 
   pybind11::array operator[](std::size_t i) override {
-    // A NumPy array has ownership of its own data when it is created
-    // with default arguments. This causes it to copy the data from the
-    // input pointer unless we tell it that an other object should own
-    // its data. In this case that other object equals py::none().
+    // Return a standalone NumPy-owned empty array instead of passing a possibly
+    // null data pointer with py::none(). Each call creates a new array, so its
+    // memory address (e.g., ctypes.data) may change between calls. This is not
+    // an issue, but good to document here.
+    if (array_[i].empty()) {
+      return pybind11::array_t<T_, 0>(py::ssize_t{0});
+    }
+
+    // A NumPy array has ownership of its own data when it is created with
+    // default arguments. This causes it to copy the data from the input pointer
+    // unless we tell it that an other object should own its data. In this case
+    // that other object equals py::none().
     // TODO It would have been nice if that could be this/self?
     // It is important that at the binding side of things we ensure that the
     // array is kept alive while the view is alive.
     // NOTE: At the time of writing an undocumented feature.
-
-    // In case the size of a vector equals 0, its data pointer can equal
-    // nullptr. When this happens, the library interface of numpy (as wrapped by
-    // pybind11) will allocate some memory and store the address to that memory
-    // instead of storing the nullptr address of the vector. This means that
-    // each time we create a view for the same empty vector, the memory address
-    // it stores may randomly change. This is not an issue, but good to document
-    // here. See:
-    //  * PyArray_NewFromDescr(...)
-    //  * https://numpy.org/doc/1.13/reference/c-api.array.html
     return pybind11::array_t<T_, 0>(
         static_cast<py::ssize_t>(array_[i].size()),
         array_[i].data(),
